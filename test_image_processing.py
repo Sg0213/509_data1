@@ -1,43 +1,41 @@
 import unittest
 import numpy as np
 import matplotlib.pyplot as plt
-from image_processing import has_vertical_reflection
+from image_processing import change_background_color
 
-class TestHasVerticalReflection(unittest.TestCase):
+class TestChangeBackgroundColor(unittest.TestCase):
 
     def setUp(self):
-        # Create a non-reflective image for testing
-        self.non_reflective_image_path = "non_reflective.png"
-        image_data = np.array([[[255, 0, 0], [0, 255, 0]],
-                                [[0, 0, 255], [255, 255, 0]]], dtype=np.uint8)
-        plt.imsave(self.non_reflective_image_path, image_data)
-
-        # Create a reflective image for testing
-        self.reflective_image_path = "reflective.png"
-        left_half = np.array([[[255, 0, 0], [0, 255, 0]],
-                                [[0, 0, 255], [255, 255, 0]]], dtype=np.uint8)
-        right_half = np.fliplr(left_half)
-        reflective_image_data = np.concatenate((left_half, right_half), axis=1)
-        plt.imsave(self.reflective_image_path, reflective_image_data)
+        self.input_path = "test_input.png"
+        self.output_path = "test_output.png"
+        # Create a simple image with a red background and a green square
+        image_data = np.full((10, 10, 3), [255, 0, 0], dtype=np.uint8)
+        image_data[2:8, 2:8] = [0, 255, 0] # Green square
+        plt.imsave(self.input_path, image_data)
 
     def tearDown(self):
         import os
-        os.remove(self.non_reflective_image_path)
-        os.remove(self.reflective_image_path)
+        if os.path.exists(self.input_path):
+            os.remove(self.input_path)
+        if os.path.exists(self.output_path):
+            os.remove(self.output_path)
 
-    def test_has_vertical_reflection_positive(self):
-        self.assertTrue(has_vertical_reflection(self.reflective_image_path))
+    def test_change_background_color(self):
+        old_color = [255, 0, 0] # Red
+        new_color = [0, 0, 255] # Blue
+        change_background_color(self.input_path, self.output_path, old_color, new_color, tolerance=0.1)
 
-    def test_has_vertical_reflection_negative(self):
-        self.assertFalse(has_vertical_reflection(self.non_reflective_image_path))
+        # Verify the output image
+        output_image = plt.imread(self.output_path)
 
-    def test_file_not_found(self):
-        with self.assertRaises(FileNotFoundError):
-            has_vertical_reflection("non_existent_file.png")
+        # The background should be blue
+        # Note: matplotlib saves images in float format [0,1]
+        blue_color_float = np.array(new_color) / 255.0
+        self.assertTrue(np.allclose(output_image[0, 0, :3], blue_color_float))
 
-    def test_invalid_file_type(self):
-        with self.assertRaises(ValueError):
-            has_vertical_reflection("image.jpg")
+        # The green square should remain green
+        green_color_float = np.array([0, 255, 0]) / 255.0
+        self.assertTrue(np.allclose(output_image[4, 4, :3], green_color_float))
 
 if __name__ == '__main__':
     unittest.main()
